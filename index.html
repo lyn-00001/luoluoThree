@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>ASTRO ORACLE - 欣嫩子谷</title>
+        <style>
+            /* --- 基础设置 & 字体 --- */
+            @import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Noto+Serif+SC:wght@300;700&display=swap");
+
+            :root {
+                --bg-deep: #0f0518;
+                --bg-purple: #240b36;
+                --gold-primary: #ffd700;
+                --gold-dim: #c5a000;
+                --text-white: #f0f0f0;
+                --shadow-gold-light: 0 0 15px rgba(255, 215, 0, 0.4);
+                --shadow-gold-heavy: 0 0 25px rgba(255, 215, 0, 0.7);
+            }
+
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }
+
+            body {
+                background: radial-gradient(circle at center, var(--bg-purple), var(--bg-deep));
+                font-family: "Noto Serif SC", "Cinzel", serif;
+                color: var(--text-white);
+                height: 100vh;
+                overflow: hidden;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+            }
+
+            /* --- 全局星空背景动画 --- */
+            .stars-background {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                pointer-events: none;
+                z-index: -2;
+                overflow: hidden;
+            }
+
+            .star {
+                position: absolute;
+                background: #fff;
+                border-radius: 50%;
+                opacity: 0;
+                animation: starTwinkle 3s infinite ease-in-out alternate;
+            }
+
+            @keyframes starTwinkle {
+                0% {
+                    opacity: 0;
+                    transform: scale(0.5);
+                }
+                50% {
+                    opacity: 1;
+                    transform: scale(1);
+                }
+                100% {
+                    opacity: 0;
+                    transform: scale(0.5);
+                }
+            }
+
+            /* --- 通用组件 --- */
+            .screen {
+                position: absolute;
+                width: 100%;
+                height: 100%;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                transition: opacity 0.8s ease, transform 0.8s ease;
+                opacity: 0;
+                pointer-events: none;
+                transform: scale(0.95);
+            }
+
+            .screen.active {
+                opacity: 1;
+                pointer-events: all;
+                transform: scale(1);
+                z-index: 10;
+            }
+
+            .btn-gold {
+                padding: 12px 40px;
+                background: linear-gradient(45deg, var(--gold-dim), var(--gold-primary));
+                border: none;
+                color: var(--bg-deep);
+                font-size: 1.2rem;
+                font-weight: bold;
+                letter-spacing: 4px;
+                cursor: pointer;
+                clip-path: polygon(10% 0, 100% 0, 90% 100%, 0% 100%);
+                transition: all 0.3s;
+                box-shadow: var(--shadow-gold-light);
+                text-transform: uppercase;
+            }
+
+            .btn-gold:hover {
+                transform: scale(1.05);
+                box-shadow: var(--shadow-gold-heavy);
+            }
+
+            h1,
+            h2,
+            h3 {
+                text-align: center;
+                background: linear-gradient(to bottom, #fff, var(--gold-primary));
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+                text-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+            }
+
+            /* --- 1. 登录页 --- */
+            #login-screen h1 {
+                font-size: 3.5rem;
+                margin-bottom: 10px;
+                letter-spacing: 5px;
+                animation: pulseGold 2s infinite alternate;
+            }
+
+            @keyframes pulseGold {
+                0% {
+                    text-shadow: 0 0 5px rgba(255, 215, 0, 0.3);
+                }
+                100% {
+                    text-shadow: 0 0 20px rgba(255, 215, 0, 0.8), 0 0 30px rgba(255, 215, 0, 0.5);
+                }
+            }
+
+            .creator {
+                position: absolute;
+                bottom: 30px;
+                font-size: 0.8rem;
+                color: rgba(255, 255, 255, 0.5);
+                letter-spacing: 2px;
+                text-transform: uppercase;
+            }
+            .creator span {
+                color: var(--gold-primary);
+            }
+
+            /* --- 2. 首页 --- */
+            .lang-bar {
+                position: absolute;
+                top: 20px;
+                display: flex;
+                gap: 15px;
+                font-size: 0.8rem;
+                color: rgba(255, 255, 255, 0.6);
+                z-index: 20;
+            }
+            .lang-bar span {
+                cursor: pointer;
+                transition: 0.3s;
+            }
+            .lang-bar span:hover,
+            .lang-bar span.active {
+                color: var(--gold-primary);
+                text-shadow: 0 0 5px var(--gold-primary);
+            }
+
+            /* 3D 轮播容器 */
+            .carousel-container {
+                width: 100%;
+                height: 50vh;
+                position: relative;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                perspective: 1000px;
+                margin: 20px 0;
+                overflow: hidden;
+            }
+
+            .card {
+                width: 240px;
+                height: 360px;
+                position: absolute;
+                background: linear-gradient(160deg, rgba(40, 20, 60, 0.95), rgba(10, 5, 20, 0.99));
+                border: 2px solid var(--gold-dim);
+                border-radius: 15px;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                transition: all 0.6s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+                cursor: pointer;
+                padding: 20px;
+            }
+
+            /* 轮播状态 */
+            .card.center {
+                z-index: 5;
+                transform: translateX(0) scale(1.15);
+                box-shadow: 0 0 30px rgba(255, 215, 0, 0.4), 0 0 50px rgba(255, 215, 0, 0.2);
+                border-color: var(--gold-primary);
+                animation: centerPulse 1.5s infinite alternate;
+            }
+            .card.left {
+                z-index: 3;
+                transform: translateX(-180px) scale(0.8) rotateY(25deg);
+                opacity: 0.5;
+                filter: blur(2px);
+            }
+            .card.right {
+                z-index: 3;
+                transform: translateX(180px) scale(0.8) rotateY(-25deg);
+                opacity: 0.5;
+                filter: blur(2px);
+            }
+            .card.hidden {
+                opacity: 0;
+                transform: scale(0.5);
+                z-index: 0;
+            }
+
+            @keyframes centerPulse {
+                0% {
+                    transform: translateX(0) scale(1.15);
+                }
+                100% {
+                    transform: translateX(0) scale(1.18);
+                }
+            }
+
+            .card-icon {
+                font-size: 5rem;
+                margin-bottom: 10px;
+                background: linear-gradient(to bottom, #fff, var(--gold-primary));
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+                text-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
+                position: relative;
+            }
+
+            .card-shape {
+                font-size: 3rem;
+                color: rgba(255, 255, 255, 0.2);
+                position: absolute;
+                top: 90px;
+                left: 50%;
+                transform: translateX(-50%);
+                opacity: 0;
+                transition: opacity 0.5s;
+                line-height: 1;
+                z-index: 999;
+            }
+            .card.center .card-shape {
+                opacity: 1;
+            }
+
+            .card-name {
+                font-size: 1.8rem;
+                margin-bottom: 5px;
+                color: var(--gold-primary);
+                letter-spacing: 2px;
+            }
+
+            .card-date {
+                font-size: 0.9rem;
+                color: #ccc;
+            }
+
+            .fortune-types {
+                margin-top: 25px;
+                display: flex;
+                gap: 15px;
+                opacity: 0;
+                transition: opacity 0.5s 0.2s;
+            }
+
+            .card.center .fortune-types {
+                opacity: 1;
+            }
+
+            .type-tag {
+                font-size: 0.8rem;
+                padding: 6px 15px;
+                border: 1px solid rgba(255, 255, 255, 0.4);
+                border-radius: 20px;
+                background: rgba(0, 0, 0, 0.4);
+                transition: background 0.3s;
+            }
+            .type-tag:hover {
+                background: rgba(255, 215, 0, 0.1);
+                border-color: var(--gold-primary);
+            }
+
+            .oracle-action {
+                margin-top: 40px;
+                text-align: center;
+            }
+
+            /* --- 3. 动画转场层 --- */
+            #animation-overlay {
+                background: #000;
+                z-index: 100;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                overflow: hidden;
+                position: relative;
+            }
+
+            /* 蓄能光球 */
+            .energy-orb {
+                width: 50px;
+                height: 50px;
+                background: radial-gradient(circle, var(--gold-primary), transparent 60%);
+                border-radius: 50%;
+                box-shadow: 0 0 30px var(--gold-primary), 0 0 60px var(--gold-primary);
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%) scale(0);
+                animation: orbGrow 2s ease-out forwards;
+                opacity: 0;
+            }
+
+            @keyframes orbGrow {
+                0% {
+                    transform: translate(-50%, -50%) scale(0);
+                    opacity: 0;
+                }
+                50% {
+                    opacity: 1;
+                    transform: translate(-50%, -50%) scale(1);
+                }
+                100% {
+                    opacity: 0.8;
+                    transform: translate(-50%, -50%) scale(1.5);
+                }
+            }
+
+            .magic-circle {
+                width: 250px;
+                height: 250px;
+                border: 3px solid var(--gold-primary);
+                border-radius: 50%;
+                position: relative;
+                animation: spin 8s linear infinite;
+                box-shadow: 0 0 50px var(--gold-primary), inset 0 0 50px var(--gold-primary);
+            }
+
+            .magic-inner {
+                width: 180px;
+                height: 180px;
+                border: 2px solid #fff;
+                border-radius: 50%;
+                position: absolute;
+                top: 32px;
+                left: 32px;
+                animation: spin 4s linear infinite reverse;
+            }
+
+            .story-text {
+                margin-top: 40px;
+                font-size: 1.4rem;
+                color: var(--gold-primary);
+                text-align: center;
+                opacity: 0;
+                max-width: 80%;
+                line-height: 1.6;
+                text-shadow: 0 0 15px var(--gold-primary), 0 0 25px rgba(255, 215, 0, 0.5);
+            }
+
+            @keyframes spin {
+                100% {
+                    transform: rotate(360deg);
+                }
+            }
+
+            @keyframes fadeInOutStory {
+                0% {
+                    opacity: 0;
+                    transform: translateY(30px) scale(0.9);
+                }
+                20% {
+                    opacity: 1;
+                    transform: translateY(0) scale(1);
+                }
+                80% {
+                    opacity: 1;
+                    transform: translateY(0) scale(1);
+                }
+                100% {
+                    opacity: 0;
+                    transform: translateY(-30px) scale(1.1);
+                }
+            }
+
+            /* 光爆效果 */
+            .light-burst {
+                position: absolute;
+                width: 100vw;
+                height: 100vh;
+                background: radial-gradient(circle, var(--gold-primary) 10%, rgba(255, 215, 0, 0) 70%);
+                opacity: 0;
+                transform: scale(0);
+                animation: lightBurst 0.8s forwards;
+                z-index: 101;
+            }
+
+            @keyframes lightBurst {
+                0% {
+                    opacity: 0;
+                    transform: scale(0);
+                }
+                20% {
+                    opacity: 1;
+                    transform: scale(0.2);
+                }
+                100% {
+                    opacity: 0;
+                    transform: scale(2);
+                }
+            }
+
+            /* --- 4. 结果页 --- */
+            #result-screen {
+                background: radial-gradient(circle at center, rgba(36, 11, 54, 0.9), rgba(15, 5, 24, 0.95));
+            }
+
+            .result-content {
+                background: rgba(20, 10, 30, 0.95);
+                backdrop-filter: blur(15px);
+                border: 2px solid var(--gold-dim);
+                padding: 40px;
+                border-radius: 15px;
+                max-width: 90%;
+                width: 450px;
+                text-align: center;
+                box-shadow: 0 0 50px rgba(0, 0, 0, 0.9);
+                position: relative;
+            }
+
+            .result-content::before {
+                content: "✦✦✦";
+                position: absolute;
+                top: -25px;
+                left: 50%;
+                transform: translateX(-50%);
+                font-size: 35px;
+                color: var(--gold-primary);
+                text-shadow: 0 0 10px var(--gold-primary);
+            }
+
+            #res-title {
+                font-size: 2rem;
+                margin-bottom: 20px;
+            }
+
+            .fortune-detail {
+                margin: 25px 0;
+                font-size: 1.05rem;
+                line-height: 1.8;
+                text-align: justify;
+                color: #ddd;
+            }
+
+            .analysis-section {
+                margin-top: 30px;
+                padding-top: 20px;
+                border-top: 1px solid rgba(255, 215, 0, 0.2);
+                text-align: left;
+            }
+
+            .analysis-item {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 15px;
+                font-size: 0.95rem;
+                color: #ccc;
+            }
+
+            .score-bar {
+                display: flex;
+                gap: 2px;
+            }
+            .score-bar span {
+                color: var(--gold-primary);
+                font-size: 1.2rem;
+            }
+            .score-bar span.dim {
+                color: rgba(255, 215, 0, 0.3);
+            }
+
+            .btn-gold-small {
+                font-size: 1rem;
+                padding: 10px 30px;
+                margin-top: 20px;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="stars-background" id="stars-bg"></div>
+
+        <div id="login-screen" class="screen active">
+            <h1>ASTRO ORACLE</h1>
+            <p style="letter-spacing: 3px; margin-bottom: 40px; color: #aaa">星辰指引方向</p>
+            <button class="btn-gold" onclick="goToHome()">遇见</button>
+            <div class="creator">Created by: <span>欣嫩子谷</span></div>
+        </div>
+
+        <div id="home-screen" class="screen">
+            <!-- <div class="lang-bar">
+            <span class="active">中文</span>
+            <span>English</span>
+            <span>한국어</span>
+            <span>日本語</span>
+            <span>Français</span>
+            <span>ไทย</span>
+        </div> -->
+
+            <div class="carousel-container" id="carousel"></div>
+
+            <div class="oracle-action">
+                <h3 id="selected-sign-name" style="color: var(--gold-primary); margin-bottom: 15px"></h3>
+                <button class="btn-gold" onclick="startOracle()">神谕</button>
+            </div>
+        </div>
+
+        <div id="animation-overlay" class="screen">
+            <div class="energy-orb"></div>
+            <div class="magic-circle" style="opacity: 0; transform: scale(0.5)">
+                <div class="magic-inner"></div>
+            </div>
+            <div class="story-text" id="story-text">星光汇聚，古老的神话正在重演...</div>
+            <div class="light-burst"></div>
+        </div>
+
+        <div id="result-screen" class="screen">
+            <div class="result-content">
+                <h2 id="res-title"></h2>
+                <p class="fortune-detail" id="res-text"></p>
+
+                <div class="analysis-section">
+                    <div class="analysis-item">
+                        <span>爱情指数：</span>
+                        <div class="score-bar" id="love-score"></div>
+                    </div>
+                    <div class="analysis-item">
+                        <span>事业指数：</span>
+                        <div class="score-bar" id="career-score"></div>
+                    </div>
+                    <div class="analysis-item">
+                        <span>健康指数：</span>
+                        <div class="score-bar" id="health-score"></div>
+                    </div>
+                    <div class="analysis-item">
+                        <span>幸运颜色：</span>
+                        <span id="lucky-color"></span>
+                    </div>
+                    <div class="analysis-item">
+                        <span>今日箴言：</span>
+                        <span id="daily-motto"></span>
+                    </div>
+                </div>
+
+                <button class="btn-gold btn-gold-small" onclick="resetOracle()">再次神谕</button>
+            </div>
+        </div>
+
+        <script>
+            // --- 数据配置 ---
+            const signs = [
+                {
+                    name: "白羊座",
+                    icon: "♈",
+                    shape: "△",
+                    date: "3.21 - 4.19",
+                    types: ["挑战", "激情"],
+                    story: "金羊毛的光辉在黑暗中闪耀，指引你穿越迷雾，直面未知的挑战...",
+                    luckyColor: "鲜红",
+                    motto: "勇往直前，无所畏惧。",
+                },
+                {
+                    name: "金牛座",
+                    icon: "♉",
+                    shape: "◒",
+                    date: "4.20 - 5.20",
+                    types: ["财富", "安稳"],
+                    story: "众神之王化身公牛，承载着丰盛与希望，为你带来大地的恩赐...",
+                    luckyColor: "翠绿",
+                    motto: "耐心是通往富足的钥匙。",
+                },
+                {
+                    name: "双子座",
+                    icon: "♊",
+                    shape: "↭",
+                    date: "5.21 - 6.21",
+                    types: ["沟通", "变动"],
+                    story: "卡斯托尔与波吕克斯，永恒的羁绊，在星空中低语着交流的艺术...",
+                    luckyColor: "亮黄",
+                    motto: "思想的火花，点亮沟通的桥梁。",
+                },
+                {
+                    name: "巨蟹座",
+                    icon: "♋",
+                    shape: "☾",
+                    date: "6.22 - 7.22",
+                    types: ["家庭", "守护"],
+                    story: "赫拉的守护兽，化作星辰，温柔地庇护着你内心最柔软的港湾...",
+                    luckyColor: "银白",
+                    motto: "家是心的归宿，爱是永恒的守护。",
+                },
+                {
+                    name: "狮子座",
+                    icon: "♌",
+                    shape: "☉",
+                    date: "7.23 - 8.22",
+                    types: ["荣耀", "领导"],
+                    story: "尼米亚猛狮的咆哮震碎长空，王者的光辉为你加冕，尽显尊贵...",
+                    luckyColor: "金橙",
+                    motto: "绽放你的光芒，引领群星。",
+                },
+                {
+                    name: "处女座",
+                    icon: "♍",
+                    shape: "♍",
+                    date: "8.23 - 9.22",
+                    types: ["秩序", "完美"],
+                    story: "正义女神阿斯翠亚最后的眷顾，细致入微的智慧，编织命运之网...",
+                    luckyColor: "米白",
+                    motto: "细节之处见真章，完美源于心。",
+                },
+                {
+                    name: "天秤座",
+                    icon: "♎",
+                    shape: "⚖",
+                    date: "9.23 - 10.23",
+                    types: ["平衡", "美学"],
+                    story: "衡量善恶的天平，永恒的公正，指引你在和谐与美中寻求真理...",
+                    luckyColor: "天蓝",
+                    motto: "平衡之道，和谐之美。",
+                },
+                {
+                    name: "天蝎座",
+                    icon: "♏",
+                    shape: "♏",
+                    date: "10.24 - 11.22",
+                    types: ["重生", "洞察"],
+                    story: "奥利安的宿敌，在深渊中凝视，为你揭示隐藏的真相与重生的力量...",
+                    luckyColor: "深红",
+                    motto: "破茧成蝶，深邃的洞察力是你的力量。",
+                },
+                {
+                    name: "射手座",
+                    icon: "♐",
+                    shape: "↗",
+                    date: "11.23 - 12.21",
+                    types: ["自由", "探索"],
+                    story: "喀戎的箭矢，射向未知的真理，引领你踏上自由探索的无尽旅程...",
+                    luckyColor: "宝蓝",
+                    motto: "心之所向，素履以往。",
+                },
+                {
+                    name: "摩羯座",
+                    icon: "♑",
+                    shape: "♑",
+                    date: "12.22 - 1.19",
+                    types: ["野心", "构建"],
+                    story: "潘神的牧笛声，唤醒大地的力量，为你构建坚实的基础与宏伟的未来...",
+                    luckyColor: "灰褐",
+                    motto: "脚踏实地，目标在远方。",
+                },
+                {
+                    name: "水瓶座",
+                    icon: "♒",
+                    shape: "♒",
+                    date: "1.20 - 2.18",
+                    types: ["革新", "智慧"],
+                    story: "伽倪墨得斯的圣杯，倾倒智慧之水，为你带来革新的思想与启迪...",
+                    luckyColor: "靛青",
+                    motto: "创新思潮，引领时代。",
+                },
+                {
+                    name: "双鱼座",
+                    icon: "♓",
+                    shape: "♓",
+                    date: "2.19 - 3.20",
+                    types: ["梦想", "灵感"],
+                    story: "爱神与美神化作双鱼，逃离风暴，为你编织梦幻般的灵感与艺术...",
+                    luckyColor: "海蓝",
+                    motto: "追逐梦想，灵感是你的翅膀。",
+                },
+            ];
+
+            let currentIndex = 7;
+            let isAnimating = false;
+
+            // --- 1. 登录页星辰动效生成 ---
+            const starsBg = document.getElementById("stars-bg");
+            function createStar() {
+                const star = document.createElement("div");
+                star.className = "star";
+                star.style.width = star.style.height = `${Math.random() * 3 + 1}px`;
+                star.style.left = `${Math.random() * 100}vw`;
+                star.style.top = `${Math.random() * 100}vh`;
+                star.style.animationDelay = `${Math.random() * 2}s`;
+                star.style.animationDuration = `${Math.random() * 4 + 2}s`;
+                starsBg.appendChild(star);
+            }
+            for (let i = 0; i < 100; i++) {
+                createStar();
+            }
+
+            // --- 页面跳转逻辑 ---
+            function switchScreen(id) {
+                document.querySelectorAll(".screen").forEach((s) => {
+                    s.classList.remove("active");
+                });
+                const target = document.getElementById(id);
+                target.classList.add("active");
+            }
+
+            function goToHome() {
+                switchScreen("home-screen");
+                renderCarousel();
+            }
+
+            // --- 轮播逻辑 ---
+            function renderCarousel() {
+                const container = document.getElementById("carousel");
+                container.innerHTML = "";
+
+                [-1, 0, 1].forEach((offset) => {
+                    let idx = (currentIndex + offset + signs.length) % signs.length;
+                    let item = signs[idx];
+
+                    let el = document.createElement("div");
+                    el.className = `card ${offset === 0 ? "center" : offset < 0 ? "left" : "right"}`;
+                    el.dataset.index = idx;
+
+                    el.innerHTML = `
+                    <div class="card-shape">${item.shape}</div>
+                    <div class="card-icon">${item.icon}</div>
+                    <div class="card-name">${item.name}</div>
+                    <div class="card-date">${item.date}</div>
+                    <div class="fortune-types">
+                        <span class="type-tag">${item.types[0]}</span>
+                        <span class="type-tag">${item.types[1]}</span>
+                    </div>
+                `;
+                    container.appendChild(el);
+                });
+
+                document.querySelectorAll(".card").forEach((card) => {
+                    if (!card.classList.contains("center")) {
+                        card.onclick = () => {
+                            let clickedIndex = parseInt(card.dataset.index);
+                            currentIndex = clickedIndex;
+                            // 移除过渡，立刻切换数据
+                            container.querySelectorAll(".card").forEach((c) => (c.style.transition = "none"));
+                            renderCarousel();
+                            // 恢复过渡，以便下一次交互有动画
+                            setTimeout(() => {
+                                container
+                                    .querySelectorAll(".card")
+                                    .forEach(
+                                        (c) => (c.style.transition = "all 0.6s cubic-bezier(0.68, -0.55, 0.27, 1.55)")
+                                    );
+                            }, 50);
+                        };
+                    }
+                });
+
+                document.getElementById("selected-sign-name").innerText = signs[currentIndex].name;
+            }
+
+            // 滑动支持 (简单的触摸模拟)
+            let touchStartX = 0;
+            document.getElementById("home-screen").addEventListener("touchstart", (e) => {
+                if (isAnimating) return;
+                touchStartX = e.changedTouches[0].screenX;
+            });
+            document.getElementById("home-screen").addEventListener("touchend", (e) => {
+                if (isAnimating) return;
+                let touchEndX = e.changedTouches[0].screenX;
+                isAnimating = true;
+
+                const container = document.getElementById("carousel");
+                // 确保过渡效果在滑动期间保持
+                container
+                    .querySelectorAll(".card")
+                    .forEach((c) => (c.style.transition = "all 0.6s cubic-bezier(0.68, -0.55, 0.27, 1.55)"));
+
+                if (touchEndX < touchStartX - 80) {
+                    // 左滑 -> 下一个
+                    currentIndex = (currentIndex + 1) % signs.length;
+                } else if (touchEndX > touchStartX + 80) {
+                    // 右滑 -> 上一个
+                    currentIndex = (currentIndex - 1 + signs.length) % signs.length;
+                } else {
+                    isAnimating = false;
+                    return;
+                }
+
+                // 重新渲染，但给 CSS 动画留出时间播放
+                renderCarousel();
+                setTimeout(() => {
+                    isAnimating = false;
+                }, 600);
+            });
+
+            // --- 占卜动画 & 结果 ---
+            function startOracle() {
+                if (isAnimating) return;
+                isAnimating = true;
+
+                const storyText = document.getElementById("story-text");
+                const signData = signs[currentIndex];
+                const energyOrb = document.querySelector(".energy-orb");
+                const magicCircle = document.querySelector(".magic-circle");
+                const lightBurst = document.querySelector(".light-burst");
+
+                // 1. 进入动画层
+                switchScreen("animation-overlay");
+
+                // 2. 蓄能光球
+                energyOrb.style.animation = "orbGrow 2s ease-out forwards";
+
+                // 3. 魔法阵和第一段故事
+                setTimeout(() => {
+                    magicCircle.style.opacity = 1;
+                    magicCircle.style.transform = "scale(1)";
+                    magicCircle.style.transition = "opacity 1s, transform 1s";
+
+                    storyText.innerText = `正在连接 ${signData.name} 的星灵能量...`;
+                    storyText.style.animation = "fadeInOutStory 2.5s forwards";
+                }, 1000);
+
+                // 4. 第二段故事
+                setTimeout(() => {
+                    storyText.innerText = signData.story;
+                    storyText.style.animation = "none";
+                    storyText.offsetHeight;
+                    storyText.style.animation = "fadeInOutStory 3s forwards";
+                }, 3500);
+
+                // 5. 光爆转场
+                setTimeout(() => {
+                    lightBurst.style.animation = "lightBurst 0.8s forwards";
+                    magicCircle.style.opacity = 0; // 隐藏魔法阵
+                }, 6500);
+
+                // 6. 跳转结果
+                setTimeout(() => {
+                    lightBurst.style.animation = "none";
+                    showResult(signData);
+                    isAnimating = false;
+                    // 重置动画元素状态
+                    energyOrb.style.animation = "none";
+                    storyText.style.animation = "none";
+                    magicCircle.style.transition = "none";
+                    magicCircle.style.opacity = 0;
+                }, 7000);
+            }
+
+            function generateRandomScore(min = 3, max = 5) {
+                return Math.floor(Math.random() * (max - min + 1)) + min;
+            }
+
+            function createStarScore(score, max = 5) {
+                let html = "";
+                for (let i = 1; i <= max; i++) {
+                    html += `<span class="${i <= score ? "" : "dim"}">★</span>`;
+                }
+                return html;
+            }
+
+            function showResult(data) {
+                const fortunes = [
+                    "冥王星逆行带来了深层的自我反思期。你将在事业上做出一个大胆且正确的决定，但情感上需要放慢脚步，给彼此空间。",
+                    "月亮能量达到顶峰，特别利于情感交流。近期可能会有一次重要的合作机会出现，抓住它，它将带来长期财富积累的基础。",
+                    "水星逆行已经结束，混乱消散。你的创造力将达到高峰。在健康方面，请多注意休息，避免过度透支。",
+                    "金星与火星对冲，这是一个充满激情但略有波动的时期。保持内心的平静，并在日常生活中多接触与你幸运颜色相关的物品。",
+                ];
+                const randomFortune = fortunes[Math.floor(Math.random() * fortunes.length)];
+                const loveScore = generateRandomScore();
+                const careerScore = generateRandomScore();
+                const healthScore = generateRandomScore();
+
+                document.getElementById("res-title").innerText = `${data.name} · 神谕结果`;
+                document.getElementById("res-text").innerText = randomFortune;
+
+                document.getElementById("love-score").innerHTML = createStarScore(loveScore);
+                document.getElementById("career-score").innerHTML = createStarScore(careerScore);
+                document.getElementById("health-score").innerHTML = createStarScore(healthScore);
+
+                document.getElementById("lucky-color").innerText = data.luckyColor;
+                document.getElementById("daily-motto").innerText = data.motto;
+
+                switchScreen("result-screen");
+            }
+
+            function resetOracle() {
+                goToHome();
+            }
+
+            // 初始化
+            // 为了让用户可以直接体验轮播效果，我们不在加载时执行 goToHome()，而是让登录页先展示
+        </script>
+    </body>
+</html>
